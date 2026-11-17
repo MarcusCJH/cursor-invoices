@@ -13,6 +13,7 @@ make install              # one-time setup: install tool + Playwright browser + 
 make uninstall            # remove tool, session tokens, and SharePoint config
 make run                  # download invoices + upload to SharePoint if configured
 make logout               # reset Cursor session
+make sharepoint-config    # prompt for each .sharepoint.env value (Enter keeps current)
 make sharepoint-logout    # reset SharePoint session
 make test-upload          # upload a dummy receipt to Receipts/2069/01. January
 make cron-install         # schedule for 1st of each month at 9am
@@ -39,7 +40,7 @@ The `/download-cursor-invoices` skill is bundled in `.claude/skills/` and loads 
 
 ## SharePoint configuration
 
-`make install` handles first-time setup — copies `.sharepoint.env.example`, prompts for `SHAREPOINT_SITE_URL`, and saves to `.sharepoint.env` (gitignored). No Azure subscription needed — auth uses a saved Playwright browser session.
+`make install` runs `make sharepoint-config`, which prompts for each key in `.sharepoint.env` (or `.sharepoint.env.example` on first run) and saves to `.sharepoint.env` (gitignored). No Azure subscription needed — auth uses a saved Playwright browser session.
 
 ## Architecture
 

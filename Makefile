@@ -2,7 +2,7 @@ SCRIPT_DIR := $(shell pwd)
 UV         := $(shell which uv)
 DAY        ?= 1
 
-.PHONY: install uninstall run logout sharepoint-login sharepoint-logout test-upload cron-install cron-uninstall cron-status help
+.PHONY: install uninstall run logout sharepoint-config sharepoint-login sharepoint-logout test-upload cron-install cron-uninstall cron-status help
 
 help:
 	@echo "Usage:"
@@ -10,6 +10,7 @@ help:
 	@echo "  make uninstall            Remove tool, sessions, and SharePoint config"
 	@echo "  make run                  Download invoices and save receipts"
 	@echo "  make logout               Reset Cursor login session"
+	@echo "  make sharepoint-config    Set SharePoint values in .sharepoint.env (Enter keeps current)"
 	@echo "  make sharepoint-login     Manually authenticate with SharePoint (auto on first run)"
 	@echo "  make sharepoint-logout    Reset SharePoint session"
 	@echo "  make test-upload          Upload a dummy receipt to Receipts/2069/01. January"
@@ -23,20 +24,17 @@ install:
 	uv tool install .
 	@echo "→ Installing Playwright Chromium…"
 	uv run --with playwright python -m playwright install chromium
-	@if [ ! -f .sharepoint.env ]; then \
-		cp .sharepoint.env.example .sharepoint.env; \
-		printf "SharePoint site URL (press Enter to skip): "; \
-		read url; \
-		if [ -n "$$url" ]; then \
-			sed -i '' "s|https://your-tenant.sharepoint.com/sites/your-site|$$url|" .sharepoint.env; \
-			echo "Saved to .sharepoint.env — run 'make sharepoint-login' to authenticate."; \
-		else \
-			echo "Skipped — edit .sharepoint.env manually to enable SharePoint upload."; \
-		fi; \
-	else \
-		echo ".sharepoint.env already exists — skipping SharePoint config."; \
-	fi
+	@$(MAKE) --no-print-directory sharepoint-config
 	@echo "Done. Run 'make run' to download invoices."
+
+sharepoint-config:
+	@src=.sharepoint.env; [ -f $$src ] || src=.sharepoint.env.example; \
+	grep -E '^[A-Z_]+=' $$src | while IFS='=' read -r key val; do \
+		printf '%s [%s]: ' "$$key" "$$val" >&2; \
+		read input </dev/tty; \
+		echo "$$key=$${input:-$$val}"; \
+	done > .sharepoint.env.tmp && mv .sharepoint.env.tmp .sharepoint.env
+	@echo "Saved to .sharepoint.env. Run 'make sharepoint-login' to authenticate."
 
 uninstall:
 	uv tool uninstall cursor-invoices

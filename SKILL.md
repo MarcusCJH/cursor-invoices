@@ -40,6 +40,7 @@ Tell the user which files were saved and where, and whether they were uploaded t
 | `make uninstall` | Remove tool, sessions, and SharePoint config |
 | `make run` | Download receipts |
 | `make logout` | Reset Cursor session |
+| `make sharepoint-config` | Set SharePoint values (interactive: have the user run `! make sharepoint-config`) |
 | `make sharepoint-logout` | Reset SharePoint session |
 | `make test-upload` | Upload a dummy receipt to verify SharePoint |
 | `cursor-invoices --help` | Show all CLI flags |
