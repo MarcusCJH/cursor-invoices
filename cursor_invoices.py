@@ -6,8 +6,8 @@
 # ]
 # ///
 """
-Download all Cursor.com invoices as receipts (PDFs), then optionally upload
-to SharePoint if .sharepoint.env is configured.
+Download the latest Cursor.com invoice receipt (PDF), then optionally upload
+it to SharePoint if .sharepoint.env is configured.
 
 Usage:
     cursor-invoices [output_dir]
@@ -36,7 +36,7 @@ from playwright.async_api import async_playwright
 DATA_DIR       = Path.home() / ".local" / "share" / "cursor-invoices"
 PROFILE_DIR    = DATA_DIR / "cursor_browser_profile"
 SP_PROFILE_DIR = DATA_DIR / "sharepoint_browser_profile"
-BILLING_URL    = "https://cursor.com/settings"
+BILLING_URL    = "https://cursor.com/dashboard/billing"
 USERNAME       = re.sub(r"[^\w.-]", "_", getpass.getuser())
 CURSOR_PROMPT  = "Opening browser — log in with Google, then wait for the page to load."
 _DUMMY_PDF = (
@@ -188,25 +188,19 @@ async def sp_upload(pw, config: dict, files: list[tuple[str, bytes]], folder_rel
 
 # ── Cursor ────────────────────────────────────────────────────────────────────
 
-async def find_invoice_urls(page) -> list[str]:
-    urls: list[str] = []
-    for path in ["/settings", "/dashboard/billing"]:
-        target = f"https://cursor.com{path}"
-        if page.url != target:
-            await page.goto(target)
-            await page.wait_for_load_state("load", timeout=15_000)
-        try:
-            await page.wait_for_selector("a[href*='invoice.stripe.com']", timeout=10_000)
-        except Exception:
-            pass
-        found = [
-            href for a in await page.locator("a[href*='invoice.stripe.com']").all()
-            if (href := await a.get_attribute("href"))
-        ]
-        if not found:
-            found = re.findall(r'https://invoice\.stripe\.com/i/[^\s"\'<>]+', await page.content())
-        urls += found
-    return list(dict.fromkeys(urls))
+async def find_latest_invoice_url(page) -> str | None:
+    """Stripe URL of the first "View" link in the billing page's Invoices table.
+
+    The table lists newest first; unpaid invoices show "Pay" instead of "View",
+    so the first "View" is the latest paid invoice.
+    """
+    view = (page.get_by_role("table", name="Invoices")
+                .get_by_role("link", name="View", exact=True).first)
+    try:
+        await view.wait_for(timeout=15_000)
+    except Exception:
+        return None
+    return await view.get_attribute("href")
 
 
 async def download_receipt(page, invoice_url: str, idx: int, output_dir: Path, now: datetime) -> Path | None:
@@ -270,16 +264,16 @@ async def main(args: set[str], output_dir: Path):
             lambda: _browser_login(pw, PROFILE_DIR, BILLING_URL, _cursor_landed, CURSOR_PROMPT),
         )
 
-        print("Scanning for invoice links…")
-        invoice_urls = await find_invoice_urls(page)
-        if not invoice_urls:
-            print("No invoice links found — check Settings → Billing is accessible.")
+        print("Looking for the latest invoice…")
+        invoice_url = await find_latest_invoice_url(page)
+        if not invoice_url:
+            print(f"No paid invoice found — check that {BILLING_URL} lists your invoices.")
             await context.close()
             return
 
-        print(f"Found {len(invoice_urls)} invoice(s). Downloading to: {output_dir.resolve()}\n")
-        downloaded = [p for idx, url in enumerate(invoice_urls, 1)
-                      if (p := await download_receipt(page, url, idx, output_dir, now))]
+        print(f"Downloading latest receipt to: {output_dir.resolve()}\n")
+        receipt = await download_receipt(page, invoice_url, 1, output_dir, now)
+        downloaded = [receipt] if receipt else []
         await context.close()
 
         if downloaded and "--no-upload" not in args and sp_config:

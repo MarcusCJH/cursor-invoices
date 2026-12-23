@@ -48,7 +48,7 @@ The script runs in three phases:
 
 1. **Cursor login** (visible browser, one-time): opens a Chromium window to authenticate. Session saved to `~/.local/share/cursor-invoices/cursor_browser_profile/`.
 
-2. **Scrape + download** (headless): navigates to `cursor.com/settings` and `/dashboard/billing`, finds Stripe invoice URLs, clicks "Download receipt" on each.
+2. **Download latest receipt** (headless): opens `cursor.com/dashboard/billing`, takes the first "View" link in the Invoices table (the latest paid invoice; unpaid ones show "Pay"), opens that Stripe invoice and clicks "Download receipt".
 
 3. **SharePoint upload** (headless, optional): if `.sharepoint.env` is present (checked in CWD first, then `~/.config/cursor-invoices/`), uploads PDFs via SharePoint REST API. On first run the browser opens for SharePoint login — subsequent runs are headless. Session saved to `~/.local/share/cursor-invoices/sharepoint_browser_profile/`. Destination folder `Shared Documents/{RECEIPTS_FOLDER}/{year}/{MM}. {MonthName}` is created automatically.
 

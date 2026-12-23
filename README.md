@@ -1,6 +1,6 @@
 # cursor-invoices
 
-Downloads all your Cursor.com subscription invoices as PDFs and optionally uploads them to SharePoint.
+Downloads your latest Cursor.com subscription receipt as a PDF and optionally uploads it to SharePoint.
 
 ## Requirements
 
@@ -80,6 +80,6 @@ Hint: Try macOS.
 |---|---|
 | `cursor-invoices: command not found` | `make install` |
 | `Executable doesn't exist` (Playwright) | `make install` |
-| No invoices found | Navigate to Settings → Billing manually, then press Enter |
+| No paid invoice found | Check that https://cursor.com/dashboard/billing lists your invoices; if it asks you to log in, run `make logout` then re-run |
 | PDF download 403 | Re-run — invoice URLs expire |
 | SharePoint upload fails | `make sharepoint-logout` then re-run |
